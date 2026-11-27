@@ -39,18 +39,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.13.0
-          run_install: false
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+
+      # Resolve pnpm from package.json through corepack, the same path Vercel
+      # uses. A broken pin fails here instead of at deployment time.
+      - name: Install corepack
+        run: npm install -g corepack@latest
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: corepack pnpm install --frozen-lockfile
 
       - name: Enable PostGIS
         run: PGPASSWORD=postgres psql -h localhost -U postgres -d oper -c 'CREATE EXTENSION IF NOT EXISTS postgis;'
@@ -72,13 +71,13 @@ jobs:
           SQL
 
       - name: Migrate
-        run: pnpm db:migrate
+        run: corepack pnpm db:migrate
 
       - name: Lint
-        run: pnpm lint
+        run: corepack pnpm lint
 
       - name: Test
-        run: pnpm test
+        run: corepack pnpm test
 
       - name: Build
-        run: pnpm build
+        run: corepack pnpm build
